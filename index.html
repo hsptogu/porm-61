@@ -415,16 +415,6 @@ dialog .actions { justify-content: end; margin-bottom: 0 }
           <a class="button" href="https://images.google.com/" target="_blank" rel="noopener noreferrer">Поиск картинок</a>
           <button type="button" class="link-button" id="remove-picture" hidden>Убрать картинку</button>
         </div>
-        <details class="url-help" open>
-          <summary>Вставить картинку или ссылку</summary>
-          <form id="picture-form">
-            <div class="url-row">
-              <input id="picture-url" type="text" inputmode="url" aria-label="Ссылка на изображение" placeholder="Скопируйте адрес картинки">
-              <button type="submit" class="button">Добавить</button>
-            </div>
-          </form>
-          <p class="hint">Можно вставить скопированную картинку через Ctrl+V или ⌘V.</p>
-        </details>
         <p class="status" id="picture-status" role="status"></p>
         
       </div>
@@ -656,7 +646,6 @@ for (const key of ['september', 'letter']) {
 
 const photo = byId('picture-preview');
 const pictureInput = byId('picture-file');
-const pictureUrl = byId('picture-url');
 const pictureStatus = byId('picture-status');
 const removePicture = byId('remove-picture');
 let imageRequest = 0;
@@ -700,7 +689,7 @@ function keepPhoto(src) {
   entries.cat = src;
   renderPhoto();
   const saved = saveEntries();
-  const where = saved ? 'Картинка сохранена в этом браузере.' : 'Картинка добавлена. Скачайте книгу, чтобы её сохранить.';
+  const where = saved ? 'Картинка сохранена в этом браузере.' : 'Картинка добавлена. Сохраните итог в конце книги.';
   feedback(where + (src.startsWith('http') ? ' Чтобы фото открывалось без интернета, загрузите его файлом.' : ''));
 }
 async function addFile(file) {
@@ -722,45 +711,6 @@ async function addFile(file) {
 pictureInput.addEventListener('change', () => {
   addFile(pictureInput.files[0]);
   pictureInput.value = '';
-});
-document.addEventListener('paste', event => {
-  if (currentPage !== 1) return;
-  const image = [...(event.clipboardData?.files || [])].find(file => file.type.startsWith('image/'));
-  if (!image) return;
-  event.preventDefault();
-  addFile(image);
-});
-byId('picture-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const request = ++imageRequest;
-  let url;
-  try {
-    url = new URL(pictureUrl.value.trim());
-    if (!['https:', 'http:'].includes(url.protocol)) throw new Error('URL');
-  } catch {
-    feedback('Вставьте прямой адрес изображения, начиная с https:// или http://.', true);
-    pictureUrl.focus();
-    return;
-  }
-  feedback('Открываю изображение…');
-  let photoSource;
-  try {
-    const image = await loadImage(url.href, true);
-    photoSource = toPhotoData(image);
-  } catch {
-    if (request !== imageRequest) return;
-    try {
-      await loadImage(url.href);
-      photoSource = url.href;
-    } catch {
-      if (request === imageRequest) feedback('По этой ссылке фото не открылось. Скопируйте адрес самой картинки или загрузите её файлом.', true);
-      return;
-    }
-  }
-  if (request === imageRequest) {
-    keepPhoto(photoSource);
-    pictureUrl.value = '';
-  }
 });
 removePicture.addEventListener('click', () => {
   ++imageRequest;
